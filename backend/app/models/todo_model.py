@@ -1,7 +1,10 @@
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, JsonValue, field_validator
 from pydantic_core import PydanticCustomError
+
+from app.models.common_model import BulkResultStatus
 
 
 class UpsertTodoParams(BaseModel):
@@ -21,13 +24,69 @@ class TodosCreateRequest(BaseModel):
         return todos
 
 
-class TodoManupulate(BaseModel):
+class TodoOperationResponse[T](BaseModel):
     success_count: int
     error_count: int
-    results: list
+    results: list[T]
 
 
-class TodosCreateResponse(TodoManupulate):
+class TodoFinishSuccessResult(BaseModel):
+    todo_id: int
+    title: str
+    result: Literal[BulkResultStatus.SUCCESS]
+    reason: None
+
+
+class TodoFinishFailureResult(BaseModel):
+    todo_id: int
+    title: str | None
+    result: Literal[BulkResultStatus.ERROR]
+    reason: str
+
+
+class TodosFinishResponse(
+    TodoOperationResponse[TodoFinishSuccessResult | TodoFinishFailureResult]
+):
+    pass
+
+
+class TodoDeleteSuccessResult(TodoFinishSuccessResult):
+    pass
+
+
+class TodoDeleteFailureResult(TodoFinishFailureResult):
+    pass
+
+
+class TodosDeleteResponse(
+    TodoOperationResponse[TodoDeleteSuccessResult | TodoDeleteFailureResult]
+):
+    pass
+
+
+class TodoUpsertSuccessResult(BaseModel):
+    title: str
+    due: date
+    detail: str | None
+    result: Literal[BulkResultStatus.SUCCESS]
+    reason: None
+
+
+class TodoUpsertFailureResult(BaseModel):
+    title: JsonValue
+    due: JsonValue
+    detail: JsonValue
+    result: Literal[BulkResultStatus.ERROR]
+    reason: str
+
+
+class TodosCreateResponse(
+    TodoOperationResponse[TodoUpsertSuccessResult | TodoUpsertFailureResult]
+):
+    pass
+
+
+class TodoEditResponse(TodoOperationResponse[TodoUpsertSuccessResult]):
     pass
 
 
@@ -57,15 +116,3 @@ class Todo(BaseModel):
 class TodoGetResponse(BaseModel):
     # TODO: 将来的にサーバーサイドページングにするときはtotalを追加する
     todos: list[Todo] | list
-
-
-class TodosFinishResponse(TodoManupulate):
-    pass
-
-
-class TodosDeleteResponse(TodoManupulate):
-    pass
-
-
-class TodoEditResponse(TodoManupulate):
-    pass
