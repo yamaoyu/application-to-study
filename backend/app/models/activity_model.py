@@ -1,22 +1,17 @@
-from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, field_validator
 
-from app.models.common_model import CheckDate
+from app.domain.activity.activity import ActivityStatus
+from app.models.common_model import BulkResultStatus, CheckDate
 from app.models.types.money_serializer import Money
-
-
-class Status(StrEnum):
-    pending = "pending"
-    success = "success"
-    failure = "failure"
 
 
 class RegisterActivities(BaseModel):
     date: str
     target_time: float
     actual_time: float
-    status: Status
+    status: ActivityStatus
     message: str
 
 
@@ -42,17 +37,24 @@ class MultiTargetTimeIn(BaseModel):
         return activities
 
 
-class RegisterTargetTime(BaseModel):
+class RegisterTargetTimeSuccess(BaseModel):
     date: str
-    target_time: float | None = None
-    result: str
-    reason: str | None = None
+    target_time: float
+    result: Literal[BulkResultStatus.SUCCESS]
+    reason: None
+
+
+class RegisterTargetTimeFailure(BaseModel):
+    date: str
+    target_time: None
+    result: Literal[BulkResultStatus.ERROR]
+    reason: str
 
 
 class RegisterTargetTimeResponse(BaseModel):
     success_count: int
     error_count: int
-    results: list[RegisterTargetTime]
+    results: list[RegisterTargetTimeSuccess | RegisterTargetTimeFailure]
 
 
 class ActualTimeIn(BaseModel):
@@ -77,26 +79,24 @@ class MultiActualTimeIn(BaseModel):
         return activities
 
 
-class RegisterActualTime(BaseModel):
+class RegisterActualTimeSuccess(BaseModel):
     date: str
-    actual_time: float | None = None
-    result: str
-    reason: str | None = None
+    actual_time: float
+    result: Literal[BulkResultStatus.SUCCESS]
+    reason: None
+
+
+class RegisterActualTimeFailure(BaseModel):
+    date: str
+    actual_time: None
+    result: Literal[BulkResultStatus.ERROR]
+    reason: str
 
 
 class RegisterActualTimeResponse(BaseModel):
     success_count: int
     error_count: int
-    results: list[RegisterActualTime]
-
-
-class FinishActivity(BaseModel):
-    date: str
-    status: Status | None = None
-    bonus: Money | None = None
-    penalty: Money | None = None
-    result: str
-    reason: str | None = None
+    results: list[RegisterActualTimeSuccess | RegisterActualTimeFailure]
 
 
 class FinishActivityRequest(BaseModel):
@@ -113,17 +113,35 @@ class FinishActivityRequest(BaseModel):
         return dates
 
 
+class FinishActivitySuccess(BaseModel):
+    date: str
+    status: ActivityStatus
+    bonus: Money
+    penalty: Money
+    result: str
+    reason: None
+
+
+class FinishActivityFailure(BaseModel):
+    date: str
+    status: None = None
+    bonus: None = None
+    penalty: None = None
+    result: str
+    reason: str
+
+
 class FinishActivityResponse(BaseModel):
     success_count: int
     error_count: int
     pay_adjustment: Money
     total_bonus: Money
     total_penalty: Money
-    results: list[FinishActivity]
+    results: list[FinishActivitySuccess | FinishActivityFailure]
 
 
 class ValidateStatus(BaseModel):
-    status: Status
+    status: ActivityStatus
 
 
 class getDayActivityResponse(BaseModel):
@@ -131,7 +149,7 @@ class getDayActivityResponse(BaseModel):
     date: str
     target_time: float
     actual_time: float
-    status: Status
+    status: ActivityStatus
     bonus: Money
     penalty: Money
 
@@ -140,7 +158,7 @@ class OneActivity(BaseModel):
     date: str
     target_time: float
     actual_time: float
-    status: Status
+    status: ActivityStatus
     bonus: Money
     penalty: Money
 
