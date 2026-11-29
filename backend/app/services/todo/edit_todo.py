@@ -8,7 +8,12 @@ from app.domain.todo.exceptions import (
 from app.domain.todo.todo import Todo, TodoDraft
 from app.error_codes import ConflictCode, NotFoundCode
 from app.exceptions import Conflict, DomainValidationError, NotFound
-from app.models.todo_model import TodoEditResponse, UpsertTodoParams
+from app.models.common_model import BulkResultStatus
+from app.models.todo_model import (
+    TodoEditResponse,
+    TodoUpsertSuccessResult,
+    UpsertTodoParams,
+)
 from app.repositories.todo_repository import TodoRepository
 from app.services.todo.error_mapping import to_todo_bad_request_code
 from lib.log_conf import logger
@@ -59,11 +64,11 @@ class TodoEditService:
         except TodoAlreadyFinished as finished_e:
             raise Conflict(code=ConflictCode.TODO_ALREADY_FINISHED) from finished_e
 
-    def _build_success_result(self, todo: Todo) -> dict:
-        return {
-            "title": todo.title,
-            "due": todo.due,
-            "detail": todo.detail,
-            "result": "success",
-            "reason": None,
-        }
+    def _build_success_result(self, todo: Todo) -> TodoUpsertSuccessResult:
+        return TodoUpsertSuccessResult(
+            title=todo.title,
+            due=todo.due,
+            detail=todo.detail,
+            result=BulkResultStatus.SUCCESS,
+            reason=None,
+        )

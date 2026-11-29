@@ -6,7 +6,13 @@ from sqlalchemy.orm import Session
 from app.domain.todo.exceptions import InvalidTodo, TodoValidationReason
 from app.domain.todo.todo import TodoDraft
 from app.error_codes import ValidationErrorCode
-from app.models.todo_model import TodosCreateResponse, UpsertTodoParams
+from app.models.common_model import BulkResultStatus
+from app.models.todo_model import (
+    TodosCreateResponse,
+    TodoUpsertFailureResult,
+    TodoUpsertSuccessResult,
+    UpsertTodoParams,
+)
 from app.repositories.todo_repository import TodoRepository
 from app.services.todo.error_mapping import to_todo_bad_request_code
 
@@ -74,32 +80,31 @@ def convert_field_to_error_code(error: ValidationError) -> ValidationErrorCode:
     return field_error_mapping.get(field, ValidationErrorCode.INVALID_VALUE)
 
 
-def build_success_result(todo):
-    return {
-        "title": todo.title,
-        "due": todo.due,
-        "detail": todo.detail,
-        "result": "success",
-        "reason": None,
-    }
+def build_success_result(todo) -> TodoUpsertSuccessResult:
+    return TodoUpsertSuccessResult(
+        title=todo.title,
+        due=todo.due,
+        detail=todo.detail,
+        result=BulkResultStatus.SUCCESS,
+        reason=None,
+    )
 
 
-def build_error_result(todo, reason):
+def build_error_result(todo, reason) -> TodoUpsertFailureResult:
     """todo作成時にバリデーションエラー発生時のレスポンス作成"""
     if isinstance(todo, Mapping):
-        return {
-            "title": todo.get("title", ""),
-            "due": todo.get("due", ""),
-            "detail": todo.get("detail", ""),
-            "result": "error",
-            "reason": reason,
-        }
+        return TodoUpsertFailureResult(
+            title=todo.get("title", ""),
+            due=todo.get("due", ""),
+            detail=todo.get("detail", ""),
+            result=BulkResultStatus.ERROR,
+            reason=reason,
+        )
 
-    return {
-        "title": "",
-        "due": "",
-        "detail": "",
-        "input": repr(todo),
-        "result": "error",
-        "reason": reason,
-    }
+    return TodoUpsertFailureResult(
+        title="",
+        due="",
+        detail="",
+        result=BulkResultStatus.ERROR,
+        reason=reason,
+    )

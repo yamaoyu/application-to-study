@@ -1,6 +1,12 @@
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, field_validator, model_validator
+
+
+class BulkResultStatus(StrEnum):
+    SUCCESS = "success"
+    ERROR = "error"
 
 
 class CheckYear(BaseModel):

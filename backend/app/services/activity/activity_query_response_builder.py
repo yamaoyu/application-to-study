@@ -2,14 +2,13 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from app.domain.activity.activity import Activity
+from app.domain.activity.activity import Activity, ActivityStatus
 from app.domain.activity.adjustment import Adjustment
 from app.domain.activity.summary import ActivityResultSummary
 from app.domain.money.amount import round_money_amount
 from app.domain.money.constants import ZERO_MONEY
 from app.models.activity_model import (
     MonthlyInfo,
-    Status,
     getActivitiesByStatusResponse,
     getAllActivitiesResponse,
     getDayActivityResponse,
@@ -83,7 +82,7 @@ class ActivityResponseBuilder:
             date=format_date(activity_date),
             target_time=activity.target_time,
             actual_time=activity.actual_time,
-            status=Status(activity.status),
+            status=ActivityStatus(activity.status),
             bonus=adjustment.bonus,
             penalty=adjustment.penalty,
         )
@@ -168,7 +167,7 @@ class ActivityResponseBuilder:
                     date=format_date(act.date),
                     target_time=act.target_time,
                     actual_time=act.actual_time,
-                    status=Status(act.status),
+                    status=ActivityStatus(act.status),
                     bonus=act.bonus,
                     penalty=act.penalty,
                 )

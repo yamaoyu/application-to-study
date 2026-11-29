@@ -1,7 +1,13 @@
 from sqlalchemy.orm import Session
 
 from app.error_codes import NotFoundCode
-from app.models.todo_model import TodoIdsRequest, TodosDeleteResponse
+from app.models.common_model import BulkResultStatus
+from app.models.todo_model import (
+    TodoDeleteFailureResult,
+    TodoDeleteSuccessResult,
+    TodoIdsRequest,
+    TodosDeleteResponse,
+)
 from app.repositories.todo_repository import TodoRepository
 
 
@@ -38,8 +44,14 @@ class TodoDeleteService:
             success_count=success_count, error_count=error_count, results=results
         )
 
-    def _build_error_result(self, id: int, title: str | None, reason: str) -> dict:
-        return {"todo_id": id, "title": title, "result": "error", "reason": reason}
+    def _build_error_result(
+        self, id: int, title: str | None, reason: str
+    ) -> TodoDeleteFailureResult:
+        return TodoDeleteFailureResult(
+            todo_id=id, title=title, result=BulkResultStatus.ERROR, reason=reason
+        )
 
-    def _build_success_result(self, id: int, title: str) -> dict:
-        return {"todo_id": id, "title": title, "result": "success", "reason": None}
+    def _build_success_result(self, id: int, title: str) -> TodoDeleteSuccessResult:
+        return TodoDeleteSuccessResult(
+            todo_id=id, title=title, result=BulkResultStatus.SUCCESS, reason=None
+        )

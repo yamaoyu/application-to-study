@@ -3,7 +3,13 @@ from sqlalchemy.orm import Session
 from app.domain.todo.exceptions import TodoAlreadyFinished
 from app.domain.todo.todo import Todo
 from app.error_codes import ConflictCode, NotFoundCode
-from app.models.todo_model import TodoIdsRequest, TodosFinishResponse
+from app.models.common_model import BulkResultStatus
+from app.models.todo_model import (
+    TodoFinishFailureResult,
+    TodoFinishSuccessResult,
+    TodoIdsRequest,
+    TodosFinishResponse,
+)
 from app.repositories.todo_repository import TodoRepository
 from lib.log_conf import logger
 
@@ -57,8 +63,14 @@ class TodoFinishService:
             success_count=success_count, error_count=error_count, results=results
         )
 
-    def _build_error_result(self, id: int, title: str | None, reason: str) -> dict:
-        return {"todo_id": id, "title": title, "result": "error", "reason": reason}
+    def _build_error_result(
+        self, id: int, title: str | None, reason: str
+    ) -> TodoFinishFailureResult:
+        return TodoFinishFailureResult(
+            todo_id=id, title=title, result=BulkResultStatus.ERROR, reason=reason
+        )
 
-    def _build_success_result(self, id: int, title: str) -> dict:
-        return {"todo_id": id, "title": title, "result": "success", "reason": None}
+    def _build_success_result(self, id: int, title: str) -> TodoFinishSuccessResult:
+        return TodoFinishSuccessResult(
+            todo_id=id, title=title, result=BulkResultStatus.SUCCESS, reason=None
+        )

@@ -174,6 +174,28 @@ def test_fail_create_todos_with_long_title(client, get_resource_owner_headers):
     }
 
 
+def test_fail_create_todos_with_invalid_title(client, get_resource_owner_headers):
+    """titleの入力が文字列ではない"""
+    data = {"todos": [{"title": 10, "due": TEST_DUE, "detail": TEST_DETAIL}]}
+    response = client.post(
+        "/todos/bulk-create", json=data, headers=get_resource_owner_headers
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "success_count": 0,
+        "error_count": 1,
+        "results": [
+            {
+                "title": 10,
+                "due": TEST_DUE,
+                "detail": TEST_DETAIL,
+                "reason": ValidationErrorCode.INVALID_TODO_TITLE,
+                "result": "error",
+            }
+        ],
+    }
+
+
 def test_fail_create_todos_without_title(client, get_resource_owner_headers):
     """titleが含まれない場合はエラー"""
     data = {"todos": [{"due": TEST_DUE, "detail": TEST_DETAIL}]}
@@ -218,6 +240,28 @@ def test_fail_create_todos_without_due(client, get_resource_owner_headers):
     }
 
 
+def test_fail_create_todos_with_invalid_due(client, get_resource_owner_headers):
+    """dueが数値で入力される、本来は文字列で受け取る想定"""
+    data = {"todos": [{"title": TEST_TITLE, "due": 10, "detail": TEST_DETAIL}]}
+    response = client.post(
+        "/todos/bulk-create", json=data, headers=get_resource_owner_headers
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "success_count": 0,
+        "error_count": 1,
+        "results": [
+            {
+                "title": TEST_TITLE,
+                "due": 10,
+                "detail": TEST_DETAIL,
+                "reason": ValidationErrorCode.INVALID_TODO_DUE,
+                "result": "error",
+            }
+        ],
+    }
+
+
 def test_fail_create_todos_with_long_detail(client, get_resource_owner_headers):
     """detailは200文字まで、200文字を超える場合はエラー"""
     data = {"todos": [{"title": TEST_TITLE, "due": TEST_DUE, "detail": "a" * 201}]}
@@ -233,6 +277,28 @@ def test_fail_create_todos_with_long_detail(client, get_resource_owner_headers):
                 "title": TEST_TITLE,
                 "due": TEST_DUE,
                 "detail": "a" * 201,
+                "reason": ValidationErrorCode.INVALID_TODO_DETAIL,
+                "result": "error",
+            }
+        ],
+    }
+
+
+def test_fail_create_todos_with_invalid_detail(client, get_resource_owner_headers):
+    """detailが数値で入力される、本来は文字列で受け取る想定"""
+    data = {"todos": [{"title": TEST_TITLE, "due": TEST_DUE, "detail": 10}]}
+    response = client.post(
+        "/todos/bulk-create", json=data, headers=get_resource_owner_headers
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "success_count": 0,
+        "error_count": 1,
+        "results": [
+            {
+                "title": TEST_TITLE,
+                "due": TEST_DUE,
+                "detail": 10,
                 "reason": ValidationErrorCode.INVALID_TODO_DETAIL,
                 "result": "error",
             }
@@ -258,6 +324,33 @@ def test_edit_todo(client, get_resource_owner_headers):
                 "result": "success",
                 "reason": None,
             }
+        ],
+    }
+
+
+def test_edit_todo_with_invalid_params(client, get_resource_owner_headers):
+    """入力が文字列ではない"""
+    setup_create_todo(client, get_resource_owner_headers)
+    data = {"title": 10, "due": 10, "detail": 10}
+    response = client.patch(
+        "/todos/update/1", json=data, headers=get_resource_owner_headers
+    )
+    assert response.status_code == 422
+    assert response.json() == {
+        "code": "VALIDATION_ERROR",
+        "errors": [
+            {
+                "field": "title",
+                "code": "INVALID_STRING",
+            },
+            {
+                "field": "due",
+                "code": "INVALID_STRING",
+            },
+            {
+                "field": "detail",
+                "code": "INVALID_STRING",
+            },
         ],
     }
 

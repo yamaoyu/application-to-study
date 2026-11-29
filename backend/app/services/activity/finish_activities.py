@@ -5,7 +5,12 @@ from app.domain.activity.exceptions import ActivityAlreadyFinished
 from app.domain.income.monthly_income import MonthlySalary
 from app.domain.money.constants import ZERO_MONEY
 from app.error_codes import ConflictCode, NotFoundCode
-from app.models.activity_model import FinishActivityResponse
+from app.models.activity_model import (
+    FinishActivityFailure,
+    FinishActivityResponse,
+    FinishActivitySuccess,
+)
+from app.models.common_model import BulkResultStatus
 from app.repositories.activity_repository import ActivityRepository
 from app.repositories.money_repository import MoneyRepository
 from app.services.activity.utils import format_date, parse_activity_date
@@ -25,13 +30,13 @@ class FinishActivitiesUseCase:
 
         for date_str in dates:
             parsed_date = parse_activity_date(date_str)
-            result = self._finish_one_activity(parsed_date, username)
-            results.append(result)
+            request_result = self._finish_one_activity(parsed_date, username)
+            results.append(request_result)
 
-            if result["result"] == "success":
+            if request_result.result == BulkResultStatus.SUCCESS:
                 success_count += 1
-                bonus_sum += result["bonus"]
-                penalty_sum += result["penalty"]
+                bonus_sum += request_result.bonus
+                penalty_sum += request_result.penalty
             else:
                 error_count += 1
 
@@ -45,7 +50,9 @@ class FinishActivitiesUseCase:
             results=results,
         )
 
-    def _finish_one_activity(self, parsed_date: date, username: str) -> dict:
+    def _finish_one_activity(
+        self, parsed_date: date, username: str
+    ) -> FinishActivityFailure | FinishActivitySuccess:
         income = self._fetch_monthly_salary(parsed_date, username)
         if not income:
             return self._build_error_result(parsed_date, NotFoundCode.SALARY_NOT_FOUND)
@@ -81,25 +88,29 @@ class FinishActivitiesUseCase:
                 parsed_date, ConflictCode.ACTIVITY_ALREADY_FINISHED
             )
 
-    def _build_error_result(self, parsed_date: date, reason: str) -> dict:
-        return {
-            "date": format_date(parsed_date),
-            "reason": reason,
-            "result": "error",
-            "bonus": None,
-            "penalty": None,
-            "status": None,
-        }
+    def _build_error_result(
+        self, parsed_date: date, reason: str
+    ) -> FinishActivityFailure:
+        return FinishActivityFailure(
+            date=format_date(parsed_date),
+            reason=reason,
+            result=BulkResultStatus.ERROR,
+            bonus=None,
+            penalty=None,
+            status=None,
+        )
 
-    def _build_success_result(self, parsed_date: date, activity: Activity) -> dict:
-        return {
-            "date": format_date(parsed_date),
-            "status": activity.status.value,
-            "bonus": activity.adjustment.bonus,
-            "penalty": activity.adjustment.penalty,
-            "result": "success",
-            "reason": None,
-        }
+    def _build_success_result(
+        self, parsed_date: date, activity: Activity
+    ) -> FinishActivitySuccess:
+        return FinishActivitySuccess(
+            date=format_date(parsed_date),
+            status=ActivityStatus(activity.status.value),
+            bonus=activity.adjustment.bonus,
+            penalty=activity.adjustment.penalty,
+            result=BulkResultStatus.SUCCESS,
+            reason=None,
+        )
 
     def _fetch_monthly_salary(self, parsed_date: date, username: str):
         income_month = date(parsed_date.year, parsed_date.month, 1)
