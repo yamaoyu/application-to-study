@@ -30,13 +30,13 @@ class FinishActivitiesUseCase:
 
         for date_str in dates:
             parsed_date = parse_activity_date(date_str)
-            result = self._finish_one_activity(parsed_date, username)
-            results.append(result)
+            request_result = self._finish_one_activity(parsed_date, username)
+            results.append(request_result)
 
-            if result.result == BulkResultStatus.SUCCESS:
+            if request_result.result == BulkResultStatus.SUCCESS:
                 success_count += 1
-                bonus_sum += result.bonus
-                penalty_sum += result.penalty
+                bonus_sum += request_result.bonus
+                penalty_sum += request_result.penalty
             else:
                 error_count += 1
 

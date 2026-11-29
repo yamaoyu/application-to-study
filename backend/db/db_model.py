@@ -19,7 +19,6 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.domain.activity.activity import ActivityStatus
 from app.domain.user.active_admin_policy import UserRole, UserStatus
 from db.database import Base
 
@@ -32,7 +31,7 @@ class Activity(Base):
     date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     target_time: Mapped[float] = mapped_column(Float, nullable=False)
     actual_time: Mapped[float] = mapped_column(Float, default=0, nullable=False)
-    status: Mapped[ActivityStatus] = mapped_column(
+    status: Mapped[str] = mapped_column(
         Enum("pending", "success", "failure"), server_default="pending", nullable=False
     )
     bonus: Mapped[Decimal] = mapped_column(

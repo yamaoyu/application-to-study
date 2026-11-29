@@ -118,7 +118,7 @@ class FinishActivitySuccess(BaseModel):
     status: ActivityStatus
     bonus: Money
     penalty: Money
-    result: str
+    result: Literal[BulkResultStatus.SUCCESS]
     reason: None
 
 
@@ -127,7 +127,7 @@ class FinishActivityFailure(BaseModel):
     status: None = None
     bonus: None = None
     penalty: None = None
-    result: str
+    result: Literal[BulkResultStatus.ERROR]
     reason: str
 
 

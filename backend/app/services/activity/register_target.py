@@ -33,10 +33,12 @@ class RegisterTargetTimeUseCase:
         for row in activities:
             target_time = row["target_time"]
             parsed_date = parse_activity_date(row["date"])
-            result = self._register_one_target_time(parsed_date, username, target_time)
-            results.append(result)
+            request_result = self._register_one_target_time(
+                parsed_date, username, target_time
+            )
+            results.append(request_result)
 
-            if result.result == "success":
+            if request_result.result == "success":
                 success_count += 1
             else:
                 error_count += 1

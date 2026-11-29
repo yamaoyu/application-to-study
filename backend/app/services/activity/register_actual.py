@@ -31,10 +31,12 @@ class RegisterActualTimeUseCase:
         for row in activities:
             actual_time = row["actual_time"]
             parsed_date = parse_activity_date(row["date"])
-            result = self._update_one_actual_time(parsed_date, username, actual_time)
-            results.append(result)
+            request_result = self._update_one_actual_time(
+                parsed_date, username, actual_time
+            )
+            results.append(request_result)
 
-            if result.result == "success":
+            if request_result.result == "success":
                 success_count += 1
             else:
                 error_count += 1
