@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.error_codes import NotAuthorizedCode
 from app.exceptions import Forbidden, NotAuthorized
+from app.models.auth_model import LoginResult, RefreshTokenInfo
 from app.repositories.auth_repository import TokenRepository
 from app.repositories.user_repository import UserRepository
 from app.security.password import verify_password
@@ -17,7 +18,9 @@ class LoginUseCase:
         self.user_repo = UserRepository(db)
         self.token_repo = TokenRepository(db)
 
-    def execute(self, username: str, plain_password: str, device_id: str) -> dict:
+    def execute(
+        self, username: str, plain_password: str, device_id: str | None
+    ) -> LoginResult:
         """ユーザーが存在するか、パスワードが正しいかを確認し、アクセストークンとリフレッシュトークンを発行する
 
         Note:
@@ -40,7 +43,7 @@ class LoginUseCase:
                 "token_version": user.token_version,
             }
         )
-        token_info = self.create_or_update_refresh_token(
+        token_info = self.generate_refresh_token(
             {
                 "sub": user.username,
                 "role": user.role,
@@ -52,19 +55,19 @@ class LoginUseCase:
         # リフレッシュトークンがあり、ログインフォームからログインする頻度は少ないのでdb書き込みによるパフォーマンスの影響は問題ない
         now = datetime.now()
         self.user_repo.update_last_active_at(user, now)
-        return {
-            "access_token": access_token,
-            "token_type": "Bearer",
-            "refresh_token": token_info["refresh_token"],
-            "device_id": token_info["device_id"],
-            "expires_at": token_info["expires_at"],
-            "role": user.role,
-            "must_change_password": user.must_change_password,
-        }
+        return LoginResult(
+            access_token=access_token,
+            token_type="Bearer",
+            refresh_token=token_info.refresh_token,
+            device_id=token_info.device_id,
+            expires_at=token_info.expires_at,
+            role=user.role,
+            must_change_password=user.must_change_password,
+        )
 
-    def create_or_update_refresh_token(
-        self, data: dict, device_id: str, expires_delta: timedelta | None = None
-    ):
+    def generate_refresh_token(
+        self, data: dict, device_id: str | None, expires_delta: timedelta | None = None
+    ) -> RefreshTokenInfo:
         refresh_token, expire = create_refresh_token_value(data, expires_delta)
         if not device_id:
             # device_idがない場合は新規発行、ある場合は既存のdevice_idを使用して更新する
@@ -76,8 +79,8 @@ class LoginUseCase:
             expires_at=expire,
         )
         self.token_repo.db.flush()
-        return {
-            "refresh_token": refresh_token,
-            "device_id": device_id,
-            "expires_at": expire,
-        }
+        return RefreshTokenInfo(
+            refresh_token=refresh_token,
+            device_id=device_id,
+            expires_at=expire,
+        )

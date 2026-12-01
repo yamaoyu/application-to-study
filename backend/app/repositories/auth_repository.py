@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from db import db_model
@@ -10,7 +12,9 @@ class TokenRepository:
     def flush(self) -> None:
         self.db.flush()
 
-    def get_refresh_token(self, username: str, device_id: str) -> db_model.Token:
+    def get_refresh_token(
+        self, username: str, device_id: str | None
+    ) -> db_model.Token | None:
         return (
             self.db.query(db_model.Token)
             .filter(
@@ -21,7 +25,7 @@ class TokenRepository:
         )
 
     def create_or_update_refresh_token(
-        self, username: str, device_id: str, refresh_token: str, expires_at
+        self, username: str, device_id: str, refresh_token: str, expires_at: datetime
     ):
         existing_token = self.get_refresh_token(username, device_id)
         if existing_token:

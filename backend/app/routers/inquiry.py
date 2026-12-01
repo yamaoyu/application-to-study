@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.dependencies.auth import get_current_active_user
 from app.error_codes import NotAuthorizedCode
 from app.exceptions import Forbidden
+from app.models.admin_model import UserRole
+from app.models.auth_model import AuthenticatedUser
 from app.models.inquiry_model import (
     CreateInquiryInput,
     CreateInquiryResponse,
@@ -28,7 +30,7 @@ def get_inquiry_service(db):
 def send_inquiry(
     param: CreateInquiryInput,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
     service = get_inquiry_service(db)
     return service.create_inquiry(param.category, param.detail)
@@ -38,10 +40,9 @@ def send_inquiry(
 def get_inquiries(
     params: Annotated[InquirySearchQuery, Depends()],
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    if current_user["role"] != "admin":
-        raise Forbidden(code=NotAuthorizedCode.NOT_HAVE_PERMISSION)
+    is_user_admin(current_user.role)
     service = get_inquiry_service(db)
     return service.get_inquiries(
         params.year, params.month, params.category, params.priority, params.is_checked
@@ -53,9 +54,14 @@ def edit_inquiry(
     id: int,
     param: EditInquiryInput,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    if current_user["role"] != "admin":
-        raise Forbidden(code=NotAuthorizedCode.NOT_HAVE_PERMISSION)
+    is_user_admin(current_user.role)
     service = get_inquiry_service(db)
     return service.edit_inquiry(id, param.priority, param.is_checked)
+
+
+def is_user_admin(role: UserRole) -> bool:
+    if role != "admin":
+        raise Forbidden(code=NotAuthorizedCode.NOT_HAVE_PERMISSION)
+    return True

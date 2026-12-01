@@ -14,6 +14,7 @@ from app.models.admin_model import (
     StatusChangeIn,
     StatusChangeResponse,
 )
+from app.models.auth_model import AuthenticatedUser
 from app.services.admin.change_user_role import ChangeUserRole
 from app.services.admin.change_user_status import ChangeUserStatus
 from app.services.admin.get_user_list import GetUserList
@@ -54,20 +55,20 @@ def check_user_is_admin(role):
 def change_status(
     param: StatusChangeIn,
     username: str,
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
     service: Annotated[ChangeUserStatus, Depends(get_change_status_service)],
 ) -> StatusChangeResponse:
-    check_user_is_admin(current_user["role"])
+    check_user_is_admin(current_user.role)
     return service.execute(param.status, username)
 
 
 @router.get("/users", status_code=200)
 def get_users(
     params: Annotated[GetUsersIn, Depends()],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
     service: Annotated[GetUserList, Depends(get_user_list_service)],
 ):
-    check_user_is_admin(current_user["role"])
+    check_user_is_admin(current_user.role)
     return service.execute(
         status=params.status,
         last_active_at=params.last_active_at,
@@ -83,10 +84,10 @@ def get_users(
 def change_role(
     param: RoleChangeIn,
     username: str,
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
     service: Annotated[ChangeUserRole, Depends(get_change_role_service)],
 ) -> RoleChangeResponse:
-    check_user_is_admin(current_user["role"])
+    check_user_is_admin(current_user.role)
     return service.execute(param.role, username)
 
 
@@ -95,10 +96,10 @@ def change_role(
 )
 def reset_password(
     username: str,
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
     service: Annotated[ResetPassword, Depends(get_reset_password_service)],
 ) -> ResetPasswordResponse:
-    check_user_is_admin(current_user["role"])
+    check_user_is_admin(current_user.role)
     return service.execute(
-        target_username=username, requester_username=current_user["username"]
+        target_username=username, requester_username=current_user.username
     )
