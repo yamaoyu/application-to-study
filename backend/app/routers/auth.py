@@ -8,6 +8,7 @@ from app.dependencies.auth import get_current_user_for_logout
 from app.error_codes import NotAuthorizedCode
 from app.exceptions import NotAuthorized
 from app.models.auth_model import (
+    AuthenticatedUser,
     LoginUserInfo,
     LoginUserResponse,
     regenerateAccessTokenResponse,
@@ -69,42 +70,42 @@ def login(
     response: Response,
     user_info: Annotated[LoginUserInfo, Depends(get_login_user_info)],
     service: Annotated[LoginUseCase, Depends(get_login_service)],
-    device_id: str = Cookie(default=None),
+    device_id: str | None = Cookie(default=None),
 ):
     token_info = service.execute(user_info.username, user_info.password, device_id)
     response.set_cookie(
         key="refresh_token",
-        value=token_info["refresh_token"],
+        value=token_info.refresh_token,
         secure=APP_SCHEME.lower() == "https",
         samesite=COOKIE_SAMESITE,
         httponly=True,
-        expires=token_info["expires_at"],
+        expires=token_info.expires_at,
     )
     response.set_cookie(
         key="device_id",
-        value=token_info["device_id"],
+        value=token_info.device_id,
         secure=APP_SCHEME.lower() == "https",
         samesite=COOKIE_SAMESITE,
         httponly=True,
     )
     return {
-        "access_token": token_info["access_token"],
-        "token_type": token_info["token_type"],
-        "role": token_info["role"],
-        "must_change_password": token_info["must_change_password"],
+        "access_token": token_info.access_token,
+        "token_type": token_info.token_type,
+        "role": token_info.role,
+        "must_change_password": token_info.must_change_password,
     }
 
 
 @router.post("/logout", status_code=200, response_model=None)
 def logout(
-    current_user: Annotated[dict, Depends(get_current_user_for_logout)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user_for_logout)],
     service: Annotated[LogoutUseCase, Depends(get_logout_service)],
     response: Response,
-    device_id: str = Cookie(default=None),
+    device_id: str | None = Cookie(default=None),
 ):
     response.delete_cookie(key="refresh_token")
     response.delete_cookie(key="device_id")
-    return service.execute(current_user["username"], device_id)
+    return service.execute(current_user.username, device_id)
 
 
 @router.post("/token", status_code=200, response_model=regenerateAccessTokenResponse)

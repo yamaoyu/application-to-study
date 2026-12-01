@@ -30,7 +30,7 @@ class UserRepository:
         )
         self.db.add(form_data)
 
-    def get_user(self, username: str) -> db_model.User:
+    def get_user(self, username: str) -> db_model.User | None:
         return (
             self.db.query(db_model.User)
             .filter(db_model.User.username == username)

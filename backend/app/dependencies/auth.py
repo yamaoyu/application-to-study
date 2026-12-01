@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.error_codes import NotAuthorizedCode
 from app.exceptions import Forbidden, NotAuthorized
+from app.models.auth_model import AuthenticatedUser
 from app.services.auth.token_verifier import TokenVerifier
 from db.database import get_db
 
@@ -43,9 +44,9 @@ def get_token_verifier(db: Annotated[Session, Depends(get_db)]) -> TokenVerifier
 def get_current_active_user(
     token: Annotated[str, Depends(get_access_token)],
     verifier: Annotated[TokenVerifier, Depends(get_token_verifier)],
-):
+) -> AuthenticatedUser:
     user_info = verifier.get_current_user_from_token(token)
-    if user_info["status"] != "active":
+    if user_info.status != "active":
         raise Forbidden(code=NotAuthorizedCode.USER_SUSPENDED)
     return user_info
 
@@ -53,12 +54,12 @@ def get_current_active_user(
 def get_current_user_for_password_change(
     token: Annotated[str, Depends(get_access_token)],
     verifier: Annotated[TokenVerifier, Depends(get_token_verifier)],
-):
+) -> AuthenticatedUser:
     return verifier.get_current_user_for_password_change(token)
 
 
 def get_current_user_for_logout(
     token: Annotated[str, Depends(get_access_token)],
     verifier: Annotated[TokenVerifier, Depends(get_token_verifier)],
-):
+) -> AuthenticatedUser:
     return verifier.get_current_user_from_token_for_logout(token)

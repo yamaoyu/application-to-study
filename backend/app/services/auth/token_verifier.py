@@ -5,8 +5,10 @@ from jose import ExpiredSignatureError, JWTError, jwt
 
 from app.error_codes import NotAuthorizedCode
 from app.exceptions import Forbidden, NotAuthorized
+from app.models.auth_model import AuthenticatedUser
 from app.repositories.auth_repository import TokenRepository
 from app.repositories.user_repository import UserRepository
+from db.db_model import User
 
 # openssl rand -hex 32
 SECRET_KEY = os.environ["SECRET_KEY"]
@@ -43,7 +45,7 @@ class TokenVerifier:
             return False
         return True
 
-    def get_current_user_from_token(self, token: str) -> dict:
+    def get_current_user_from_token(self, token: str) -> AuthenticatedUser:
         try:
             user = self.authenticate_user(token)
             payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
@@ -55,28 +57,28 @@ class TokenVerifier:
             raise Forbidden(code=NotAuthorizedCode.PASSWORD_CHANGE_REQUIRED)
         if user.token_version != payload.get("token_version"):
             raise NotAuthorized(code=NotAuthorizedCode.NOT_AUTHORIZED)
-        return {
-            "username": user.username,
-            "role": user.role,
-            "status": user.status,
-            "token_version": user.token_version,
-        }
+        return AuthenticatedUser(
+            username=user.username,
+            role=user.role,
+            status=user.status,
+            token_version=user.token_version,
+        )
 
-    def get_current_user_from_token_for_logout(self, token: str) -> dict:
+    def get_current_user_from_token_for_logout(self, token: str) -> AuthenticatedUser:
         try:
             user = self.authenticate_user(token)
         except ExpiredSignatureError as expire_e:
             raise NotAuthorized(code=NotAuthorizedCode.NOT_AUTHORIZED) from expire_e
         except JWTError as jwt_e:
             raise NotAuthorized(code=NotAuthorizedCode.NOT_AUTHORIZED) from jwt_e
-        return {
-            "username": user.username,
-            "role": user.role,
-            "status": user.status,
-            "token_version": user.token_version,
-        }
+        return AuthenticatedUser(
+            username=user.username,
+            role=user.role,
+            status=user.status,
+            token_version=user.token_version,
+        )
 
-    def get_current_user_for_password_change(self, token: str) -> dict:
+    def get_current_user_for_password_change(self, token: str) -> AuthenticatedUser:
         """
         管理者によるパスワードリセットされたユーザーがパスワード変更するための認証
         must_change_passwordがTrueでないと使えない
@@ -94,14 +96,14 @@ class TokenVerifier:
             raise Forbidden(code=NotAuthorizedCode.USER_SUSPENDED)
         if not user.must_change_password:
             raise Forbidden(code=NotAuthorizedCode.NOT_HAVE_PERMISSION)
-        return {
-            "username": user.username,
-            "role": user.role,
-            "status": user.status,
-            "token_version": user.token_version,
-        }
+        return AuthenticatedUser(
+            username=user.username,
+            role=user.role,
+            status=user.status,
+            token_version=user.token_version,
+        )
 
-    def authenticate_user(self, token: str):
+    def authenticate_user(self, token: str) -> User:
         payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
         username = payload.get("sub")
         if username is None:

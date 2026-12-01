@@ -20,7 +20,7 @@ class RegenerateAccessTokenUseCase:
     ) -> regenerateAccessTokenResponse:
         # アクセストークンは切れているため、リフレッシュトークンを使用してユーザーを取得する
         current_user = self.token_verifier.get_current_user_from_token(refresh_token)
-        user = self.user_repo.get_user(current_user["username"])
+        user = self.user_repo.get_user(current_user.username)
         if not user:
             raise NotFound(code=NotFoundCode.USER_NOT_FOUND)
         if self.token_verifier.verify_refresh_token(refresh_token, device_id=device_id):

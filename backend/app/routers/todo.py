@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.dependencies.auth import get_current_active_user
+from app.models.auth_model import AuthenticatedUser
 from app.models.todo_model import (
     Todo,
     TodoEditResponse,
@@ -55,22 +56,22 @@ def get_todo_query_service(db: Annotated[Session, Depends(get_db)]) -> TodoQuery
 def create_todos(
     params: TodosCreateRequest,
     service: Annotated[TodoRegisterService, Depends(get_todo_register_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.execute(params.todos, username)
 
 
 @router.get("", status_code=200, response_model=TodoGetResponse)
 def get_all_todo(
     service: Annotated[TodoQueryService, Depends(get_todo_query_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
     status: bool | None = None,
     start_due: str | None = None,
     end_due: str | None = None,
     title: str | None = None,
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.get_todos(username, status, start_due, end_due, title)
 
 
@@ -78,9 +79,9 @@ def get_all_todo(
 def get_specific_todo(
     todo_id: int,
     service: Annotated[TodoQueryService, Depends(get_todo_query_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.get_todo(todo_id, username)
 
 
@@ -88,9 +89,9 @@ def get_specific_todo(
 def delete_todos(
     params: TodoIdsRequest,
     service: Annotated[TodoDeleteService, Depends(get_todo_delete_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.execute(params, username)
 
 
@@ -99,9 +100,9 @@ def edit_todo(
     todo_id: int,
     new_todo: UpsertTodoParams,
     service: Annotated[TodoEditService, Depends(get_todo_edit_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.execute(todo_id, new_todo, username)
 
 
@@ -109,7 +110,7 @@ def edit_todo(
 def finish_todos(
     params: TodoIdsRequest,
     service: Annotated[TodoFinishService, Depends(get_todo_finish_service)],
-    current_user: Annotated[dict, Depends(get_current_active_user)],
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_active_user)],
 ):
-    username = current_user["username"]
+    username = current_user.username
     return service.execute(params, username)

@@ -10,7 +10,7 @@ class LogoutUseCase:
         self.user_repo = UserRepository(db)
         self.token_repo = TokenRepository(db)
 
-    def execute(self, username: str, device_id: str) -> None:
+    def execute(self, username: str, device_id: str | None) -> None:
         token = self.token_repo.get_refresh_token(username, device_id)
         if token:
             self.token_repo.delete_refresh_token(username, device_id)
